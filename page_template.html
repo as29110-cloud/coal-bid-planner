@@ -1,0 +1,181 @@
+<title>Coal bid planner</title>
+<meta name="claude:search" content="A bid planner for Eastern Coalfields (ECL) coal e-auctions. Pick a mine, grade and size, enter your buyer's price and costs, and it shows the likely winning price range, your chance of winning at each bid, and the highest bid that still makes money. Built from about two years of ECL published auction results and back-tested on past auctions. Similar to a pricing calculator or bid sheet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf7);--mut:light-dark(#4b5568,#9aa4bd);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dbef,#27304b);--co:#1240e0;--acc:light-dark(#c2410c,#fb923c);--ok:light-dark(#15803d,#4ade80);--bad:light-dark(#b91c1c,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3,.big{font-family:"Space Grotesk",system-ui,sans-serif}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--co);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+.strip h1{font-size:clamp(30px,4.6vw,48px);line-height:1.05;margin:0 0 10px}
+.strip p{margin:0;max-width:70ch;color:#dfe6ff}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:18px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+select,input{width:100%;font:16px Inter,system-ui,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+select:focus,input:focus,button:focus{outline:3px solid var(--co);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.big{font-size:clamp(34px,5vw,52px);font-weight:700;line-height:1;margin:6px 0}
+.k{font-size:13px;color:var(--mut)}
+.verdict{border-left:4px solid var(--acc);padding:10px 14px;background:var(--bg);border-radius:6px;margin-top:14px}
+.verdict.no{border-color:var(--bad)}.verdict.yes{border-color:var(--ok)}
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:88px minmax(0,1fr) 52px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:3px;background:var(--co)}
+.bar.hi i{background:var(--acc)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.figs div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.figs b{display:block;font:700 20px "Space Grotesk",sans-serif}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut)}
+.scroll{overflow-x:auto}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px}h3{font-size:18px;margin:18px 0 6px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+svg text{font:12px Inter,sans-serif;fill:var(--mut)}
+.note{font-size:13px;color:var(--mut)}
+ul{padding-left:20px;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<header class="band strip"><div class="wrap">
+<h1 id="headline">ECL coal prices have cooled from their October peak</h1>
+<p id="sub">Pick a mine and enter your buyer's price. The planner shows the likely winning price, your chance of winning at each bid, and the highest bid that still makes money.</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap grid">
+ <div class="panel">
+  <label for="mine">Mine, grade and size</label>
+  <select id="mine"></select>
+  <div class="row">
+   <div><label for="buyer">Buyer's price, ₹/t (before GST)</label><input id="buyer" type="number" inputmode="numeric" value="15500"></div>
+   <div><label for="truck">Trucking, ₹/t</label><input id="truck" type="number" inputmode="numeric" value="900"></div>
+   <div><label for="margin">Your margin, ₹/t</label><input id="margin" type="number" inputmode="numeric" value="500"></div>
+  </div>
+  <div class="row">
+   <div><label for="qty">Tonnes to bid</label><input id="qty" type="number" inputmode="numeric" value="100" step="50"></div>
+   <div><label for="chg">Charges on top of bid</label><input id="chg" type="number" step="0.1" value="11.4"></div>
+   <div><label>&nbsp;</label><div class="note">% royalty, DMF, transport, sizing (from your Sonepur Bazari bill). GST is extra and claimable.</div></div>
+  </div>
+  <label>How sure do you want to be of winning?</label>
+  <div class="seg" id="target"><button data-p="50">50%</button><button data-p="75" aria-pressed="true">75%</button><button data-p="90">90%</button></div>
+  <div class="verdict" id="verdict"></div>
+ </div>
+ <div class="panel">
+  <div class="k" id="lotname"></div>
+  <div class="big" id="mid"></div>
+  <div class="k" id="range"></div>
+  <div class="figs">
+   <div><span class="k">Recommended bid</span><b id="rec"></b></div>
+   <div><span class="k">Highest you can pay</span><b id="max"></b></div>
+   <div><span class="k">Deposit (₹550/t)</span><b id="dep"></b></div>
+  </div>
+  <h3>Chance of winning at each bid</h3>
+  <div class="bars" id="bars"></div>
+  <h3>Last auctions for this coal</h3>
+  <div class="scroll"><table class="stack" id="hist"><thead><tr><th>Date</th><th>Lowest winning</th><th>Highest winning</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="wrap">
+ <h2>The ECL market, all mines together</h2>
+ <p class="note">Price level of the same coal over time, 6 Jan 2025 = 100. Built from every winning bid on ECL's published result sheets.</p>
+ <svg id="chart" width="100%" height="240" role="img" aria-label="ECL coal price index"></svg>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2 id="testhead"></h2>
+ <p class="note" id="testnote"></p>
+ <div class="cols">
+  <div><h3>Average error by method</h3><div class="bars" id="methods"></div></div>
+  <div><h3>Does the win chance hold true?</h3><div class="bars" id="calib"></div><p class="note">If you bid at the 75% level, you won 74% of the time in the test.</p></div>
+  <div><h3>What the extra factors did</h3><ul id="factors"></ul></div>
+ </div>
+ <h3>Average error, month by month</h3>
+ <div class="scroll"><table class="stack" id="months"><thead><tr><th>Month</th><th>This planner</th><th>Last price only</th><th>Lots tested</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="wrap">
+ <h2>What to watch before each auction</h2>
+ <div class="cols">
+  <div><h3>Coal India's e-auction mood</h3><div class="scroll"><table id="macro"><thead><tr><th>Month</th><th>Premium over notified</th><th>Sold</th><th>Imported coal, $/t</th></tr></thead><tbody></tbody></table></div><p class="note">Coal India figures from its monthly filings; imported coal is Indonesia's HBA benchmark. Blank means not found.</p></div>
+  <div><h3>Seasons</h3><ul>
+   <li><b>Nov–May:</b> brick kilns run, so small buyers are active.</li>
+   <li><b>Jun–Sep:</b> monsoon slows mining and kilns stop.</li>
+   <li><b>March:</b> year-end, companies push sales.</li>
+   <li><b>Apr–Jun and Dec–Feb:</b> power plants stock up, so less coal reaches e-auction.</li></ul></div>
+  <div><h3>Jharkhand</h3><ul>
+   <li>ECL's Jharkhand mines (Rajmahal, Hura C, Chitra, Mugma area such as Badjna, Kapasara, Shyampur B) are already in this planner.</li>
+   <li>BCCL and CCL don't publish lot-by-lot results. The agent can export them from CoalJunction after each auction, and I'll add them.</li></ul></div>
+ </div>
+ <p class="note" id="data"></p>
+</div></section>
+</main>
+
+<script>
+{
+const P=__DATA__;
+const fmt=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const $=id=>document.getElementById(id);
+const Q=P.quantiles; // 5..95
+let target=75;
+const lots=P.lots.filter(l=>l.n_auctions>=2);
+$('mine').innerHTML=lots.map((l,i)=>`<option value="${i}">${esc(l.colliery)} · ${esc(l.grade)} · ${esc(l.size.replace(',STEAM',''))}</option>`).join('');
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const pick=lots.findIndex(l=>/Sonepur Bazari/.test(l.colliery));
+try{const s=JSON.parse(localStorage.getItem('bidplanner')||'{}');for(const k of ['buyer','truck','margin','qty','chg'])if(s[k])$(k).value=s[k];if(s.mine!=null&&lots[s.mine])$('mine').value=s.mine;else if(pick>=0)$('mine').value=pick;if(s.target)target=s.target}catch(e){if(pick>=0)$('mine').value=pick}
+function winChance(l,b){const q=l.q;if(b<q[0])return Math.max(1,5*b/q[0]-0);if(b>=q[q.length-1])return 97;for(let i=1;i<q.length;i++)if(b<q[i])return Q[i-1]+(Q[i]-Q[i-1])*(b-q[i-1])/(q[i]-q[i-1]);return 95}
+function bidFor(l,p){const q=l.q;for(let i=1;i<Q.length;i++)if(p<=Q[i])return q[i-1]+(q[i]-q[i-1])*(p-Q[i-1])/(Q[i]-Q[i-1]);return q[q.length-1]}
+function render(){
+ const l=lots[+$('mine').value];const buyer=+$('buyer').value,truck=+$('truck').value,margin=+$('margin').value,qty=+$('qty').value,chg=+$('chg').value/100;
+ document.querySelectorAll('#target button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===target));
+ const maxb=(buyer-truck-margin)/(1+chg);const want=Math.ceil(bidFor(l,target)/10)*10;const rec=Math.min(want,Math.floor(maxb/10)*10);
+ $('lotname').textContent=`${l.colliery} · ${l.grade} · ${l.size} — likely lowest winning price next auction`;
+ $('mid').textContent=fmt(l.q[9]);
+ $('range').textContent=`8 times in 10 it lands between ${fmt(l.q[1])} and ${fmt(l.q[17])}. Last auction (${l.last_date}): ${fmt(l.last_clear)} to ${fmt(l.last_top)}.`;
+ $('rec').textContent=rec>0?fmt(rec):'—';$('max').textContent=maxb>0?fmt(maxb):'—';$('dep').textContent=fmt(qty*550);
+ const v=$('verdict');const wc=Math.round(winChance(l,rec));
+ if(maxb<l.q[1]){v.className='verdict no';v.innerHTML=`<b>Skip this lot.</b> Even the low end of the likely price (${fmt(l.q[1])}) is above the most you can pay (${fmt(maxb)}).`}
+ else if(rec<want){v.className='verdict';v.innerHTML=`<b>Bid up to ${fmt(rec)}, about a ${wc}% chance of winning.</b> Reaching ${target}% would need ${fmt(want)}, which is more than you can pay.`}
+ else{v.className='verdict yes';v.innerHTML=`<b>Bid ${fmt(rec)}: about a ${wc}% chance of winning.</b> You'd still have ${fmt(maxb-rec)} a tonne of room below your limit. All-in cost about ${fmt(rec*(1+chg)+truck)} a tonne before GST.`}
+ const steps=[10,25,50,75,90].map(p=>({p,b:Math.ceil(bidFor(l,p)/10)*10}));
+ $('bars').innerHTML=steps.map(s=>`<div class="bar ${s.b>maxb?'hi':''}"><span>${fmt(s.b)}</span><i style="width:${s.p}%"></i><span>${s.p}%</span></div>`).join('')+`<p class="note">Orange bars are above the most you can pay.</p>`;
+ $('hist').querySelector('tbody').innerHTML=l.hist.slice().reverse().map(h=>`<tr><td>${h[0]}</td><td>${fmt(h[1])}</td><td>${fmt(h[2])}</td></tr>`).join('');
+ try{localStorage.setItem('bidplanner',JSON.stringify({buyer,truck,margin,qty,chg:$('chg').value,mine:$('mine').value,target}))}catch(e){}
+}
+['mine','buyer','truck','margin','qty','chg'].forEach(id=>$(id).addEventListener('input',render));
+$('target').addEventListener('click',e=>{const b=e.target.closest('button');if(b){target=+b.dataset.p;render()}});
+render();
+// headline from market index
+const mi=P.market_index;const last=mi[mi.length-1][1];const peak=mi.reduce((a,b)=>b[1]>a[1]?b:a);
+$('headline').textContent=last<peak[1]-5?`ECL coal prices are ${Math.round(100-100*last/peak[1])}% below their ${new Date(peak[0]).toLocaleString('en-IN',{month:'long'})} peak`:'ECL coal prices are near their highest level';
+$('sub').textContent+=` Data up to the auction of ${P.as_of}.`;
+// chart
+const svg=$('chart');function draw(){const W=svg.clientWidth||600,H=240,pl=36,pb=24,pt=10;const xs=mi.map(m=>+new Date(m[0])),ys=mi.map(m=>m[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys)-5,y1=Math.max(...ys)+5;const X=t=>pl+(W-pl-8)*(t-x0)/(x1-x0),Y=v=>pt+(H-pt-pb)*(1-(v-y0)/(y1-y0));
+ let g='';for(let v=Math.ceil(y0/20)*20;v<=y1;v+=20)g+=`<line x1="${pl}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v)+4}">${v}</text>`;
+ for(const yr of [2025,2026])for(const mo of [0,6]){const t=+new Date(yr,mo,1);if(t>x0&&t<x1)g+=`<text x="${X(t)-14}" y="${H-6}">${mo?'Jul':'Jan'} ${String(yr).slice(2)}</text>`}
+ const d=mi.map((m,i)=>(i?'L':'M')+X(xs[i]).toFixed(1)+','+Y(m[1]).toFixed(1)).join('');
+ g+=`<path d="${d}" fill="none" stroke="var(--co)" stroke-width="2.5"/><circle cx="${X(xs[xs.length-1])}" cy="${Y(last)}" r="4" fill="var(--acc)"/><text x="${Math.min(X(xs[xs.length-1])-60,W-90)}" y="${Y(last)-10}">now ${last}</text><circle cx="${X(+new Date(peak[0]))}" cy="${Y(peak[1])}" r="4" fill="var(--co)"/><text x="${X(+new Date(peak[0]))-40}" y="${Y(peak[1])-8}">peak ${peak[1]}</text>`;
+ svg.innerHTML=g}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+// tests
+const T=P.tests;const A=T.A_last_price_only,B=T.B_plus_market_index;
+$('testhead').textContent=`Tested on ${B.n.toLocaleString('en-IN')} past lots: off by ${B.mape}% on average, within 10% for ${B.within10}% of lots`;
+$('testnote').textContent=`Each auction from July 2025 to December 2026 was predicted using only data from before that day, then compared with the actual lowest winning price. Simply repeating the last price was off by ${A.mape}% on average.`;
+const meth=[['Last price only',A.mape],['+ market move (used)',B.mape],['+ price momentum',T['C_plus_momentum_0.5'].mape],['+ imported coal price',T.E_plus_imported_coal_price.mape],['+ season pattern',T.D_plus_season.mape]];
+const mx=Math.max(...meth.map(m=>m[1]));
+$('methods').innerHTML=meth.map(m=>`<div class="bar"><span style="font-size:13px">${m[0]}</span><i style="width:${100*m[1]/mx}%"></i><span>${m[1]}%</span></div>`).join('');
+const C=P.calibration;$('calib').innerHTML=[[50,C.win_rate_if_bid_at_q50],[75,C.win_rate_if_bid_at_q75],[90,C.win_rate_if_bid_at_q90]].map(c=>`<div class="bar"><span>Aim ${c[0]}%</span><i style="width:${c[1]}%"></i><span>${c[1]}%</span></div>`).join('');
+$('factors').innerHTML=[`The <b>market move</b> across all ECL mines helped most, cutting error from ${A.mape}% to ${B.mape}%, and by a third in fast months like Aug–Oct 2026.`,`<b>Season, imported coal price and Coal India's monthly premium</b> made predictions worse when added. Their effect already shows up in ECL prices within days, so they're used as warning signs below, not in the number.`,`Lots last sold <b>more than 2 months ago</b> are the least reliable. Check the dates in the history table.`].map(s=>`<li>${s}</li>`).join('');
+$('months').querySelector('tbody').innerHTML=Object.entries(P.accuracy_by_month).map(([m,v])=>`<tr><td>${m}</td><td>${v.model}%</td><td>${v.last_price}%</td><td>${v.lots}</td></tr>`).join('');
+$('macro').querySelector('tbody').innerHTML=P.macro.slice(-12).map(r=>`<tr><td>${r[0]}</td><td>${r[2]==null?'':r[2]+'%'}</td><td>${r[3]==null?'':r[3]+'%'}</td><td>${r[1]}</td></tr>`).join('');
+$('data').textContent=`Built from ${P.n_bids.toLocaleString('en-IN')} winning bids on ${P.n_auctions} ECL road-mode result sheets, ${P.first_date} to ${P.as_of}. Win chance means the chance your bid is at or above the lowest winning price, so you get at least part of your quantity.`;
+}
+</script>

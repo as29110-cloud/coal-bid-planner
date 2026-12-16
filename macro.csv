@@ -1,0 +1,26 @@
+month,hba_usd,cil_premium_pct,cil_alloc_pct,cil_known,source_note
+2024-12,120.0,,,0,HBA approx
+2025-01,124.01,,,0,HBA katadata
+2025-02,124.24,,,0,HBA katadata
+2025-03,123.0,,,0,HBA avg of 128.24/117.76
+2025-04,121.76,,,0,HBA avg
+2025-05,115.77,,,0,HBA avg
+2025-06,99.79,,,0,HBA avg
+2025-07,102.5,,,0,HBA avg
+2025-08,101.46,,,0,HBA avg
+2025-09,104.41,,,0,HBA avg
+2025-10,108.34,,,0,HBA avg
+2025-11,102.89,,,0,HBA avg
+2025-12,99.54,,,0,HBA avg
+2026-01,103.3,,,0,HBA aryacitra
+2026-02,102.5,35,50,1,CIL Feb26 scanx
+2026-03,101.5,45,41,1,CIL Mar26 scanx
+2026-04,99.87,51,39,1,CIL Apr26
+2026-05,106.57,,,0,HBA
+2026-06,121.83,42,41,1,CIL Jun26 psuconnect
+2026-07,131.85,41,33,1,CIL Jul26 scanx headline
+2026-08,124.06,59,39,1,CIL Aug26 psuconnect
+2026-09,126.87,94,72,1,CIL Sep26
+2026-10,125.4,140,91,1,CIL Oct26 investywise; HBA est
+2026-11,130.6,120,91,1,CIL Nov26 businessupturn; HBA est
+2026-12,136.01,,,0,HBA coaltradeindo
